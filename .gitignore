@@ -49,6 +49,7 @@ verify-artifacts/
 # the machinery that maintains them does not.
 .claude/
 .agent/
+scripts/seed-governs.mjs
 LEDGER.md
 docs/epics/
 .github/workflows/docs.yml
