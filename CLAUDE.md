@@ -62,7 +62,8 @@ in this repo, that decision is a new or superseding ADR.
 
 ## 2. Enforcement — invariants are executable
 
-`node scripts/lint-docs.mjs` runs from a pre-commit hook and in CI. `make check` bundles it
+`node scripts/lint-docs.mjs` runs from the maintainer's pre-commit hook, and not in public CI
+(ADR-0033). `make check` bundles it
 with the index comparison and with `make check-version`, a grep asserting the version is
 declared once and read rather than restated (ADR-0012), with `make check-formats`, a grep
 refusing any `l` or `ll` length modifier in a format string — the one form the two compilers
@@ -71,8 +72,11 @@ cannot check jointly in code only one of them is given (ADR-0028) — and with
 `check` is now "everything
 enforceable without hardware", not "the document rules". The hook checks the
 **commit**, not the working tree, so a fix you forgot to stage cannot green a red commit
-(stele:ADR-0018); alongside the linter it verifies that `adr/INDEX.md` matches the corpus and
-that immutable bodies have only gained lines (stele:ADR-0019).
+(stele:ADR-0018); alongside the linter it verifies that `adr/INDEX.md` matches the corpus,
+that immutable bodies have only gained lines (stele:ADR-0019), and that every `governs:` glob
+of an in-force decision still matches a tracked file (stele:ADR-0030). A commit-time check of
+this repo's own goes in `scripts/pre-commit-local.sh`, never in the vendored hook, which the
+next update overwrites (stele:ADR-0034).
 
 A citation is bare (`ADR-NNNN`) only when it means *this* repo, and qualified
 (`<repo>:ADR-NNNN`) otherwise (stele:ADR-0009). The linter resolves citations in `LEDGER.md`,
@@ -238,15 +242,13 @@ compiler too — and because PlatformIO unpacks it into one shared unversioned d
 moving the pin re-downloads a compiler and overwrites the previous one, which is why two
 pins cannot be compared without rebuilding each (ADR-0018).
 
-Those same targets run in CI, as two workflows (ADR-0007). `.github/workflows/docs.yml`
-carries the name the vendored pre-commit hook already claims as its backstop and runs all
-**three** of the hook's checkers — `make check` alone is not the hook, because it omits the
-immutability comparison a `--no-verify` bypass most needs caught.
-`.github/workflows/firmware.yml` runs the host suite and the device build as **separate
-jobs**, because ADR-0006 measured that neither catches what the other does and a sequential
-failure would hide which side broke. CI invokes `make` targets and never raw commands, so it
-cannot drift from what a developer runs. Both workflows are inert until this repo has a
-remote — say so rather than calling them enforced.
+The firmware gates run in CI (ADR-0007). `.github/workflows/firmware.yml` runs the host suite
+and the device build as **separate jobs**, because ADR-0006 measured that neither catches what
+the other does and a sequential failure would hide which side broke. CI invokes `make` targets
+and never raw commands, so it cannot drift from what a developer runs. The document checks do
+**not** run in public CI: ADR-0033 keeps `.github/workflows/docs.yml` out of the public tree,
+so the pre-commit hook is their only automatic gate and a `--no-verify` commit has no backstop.
+After one, run `make check` and `make check-immutable` by hand.
 
 Every slice carries two required sections, both rule-checked: `## Verification` names the
 proof (R12), and `## Definition of Done` states the acceptance criteria as Given/When/Then
